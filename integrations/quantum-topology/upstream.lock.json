@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "run_id": "QT-INT-20261223-001",
+  "repository": "https://github.com/formal-math-library/quantum-topology.git",
+  "revision": "4934c65b02a1a91fbdcd7ddc4a69bfd1e335ccbf",
+  "lean_toolchain": "leanprover/lean4:v4.33.1",
+  "mathlib_url": "https://github.com/leanprover-community/mathlib4",
+  "mathlib_revision": "0df444a360eaa60ab8c11dca51a86af692955474",
+  "smoke_target": "Check.R0001",
+  "smoke_file": "library/Check/R0001.lean",
+  "smoke_theorem": "Braid.BraidGroup.dehornoy_word_problem_proved",
+  "expected_axioms": ["propext", "Classical.choice", "Quot.sound"]
+}

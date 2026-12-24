@@ -1,0 +1,94 @@
+name: Quantum topology timeout recovery R004
+on:
+  push:
+    branches:
+      - integration/quantum-topology-20261223
+    paths:
+      - .github/workflows/quantum-topology-timeout-recovery.yml
+  workflow_dispatch:
+permissions: {}
+jobs:
+  recovery:
+    if: github.repository == 'hjg7rrw/math' && github.ref == 'refs/heads/integration/quantum-topology-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - id: R0100
+            symbol: FoxMilnor.fox_milnor_proved
+          - id: R0353
+            symbol: Alexander.conwayNormalized_eq_det_seifertMatrix_proved
+          - id: R1000
+            symbol: Surface.curveGraph_isSlimHyperbolic_proved
+          - id: R1800
+            symbol: DerivedGeometry.qcoh_classifyingStack_equiv_representations_proved
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch only candidate integration files
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-domains"
+          mkdir -p "$work/integration"
+          for file in upstream.lock.json integrate.py test_integration.py domain_audit.py test_domain_audit.py; do
+            curl --proto '=https' --tlsv1.2 -fsSL "https://raw.githubusercontent.com/hjg7rrw/math/$GITHUB_SHA/integrations/quantum-topology/$file" -o "$work/integration/$file"
+          done
+          cd "$work/integration"
+          python3 -m unittest discover -p 'test_*.py' -v
+      - name: Checkout pinned source and install toolchain
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-domains"
+          python3 "$work/integration/integrate.py" checkout "$work/upstream"
+          mkdir -p "$work/elan"
+          curl --proto '=https' --tlsv1.2 -fsSL https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$work/elan/elan.tar.gz"
+          tar -xzf "$work/elan/elan.tar.gz" -C "$work/elan"
+          "$work/elan/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          toolchain=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["lean_toolchain"])' "$work/integration/upstream.lock.json")
+          elan toolchain install "$toolchain"
+          cd "$work/upstream/library"
+          lean --version
+          lake --version
+          lake exe cache get
+      - name: One isolated target recovery
+        env:
+          TARGET_ID: ${{ matrix.id }}
+          TARGET_SYMBOL: ${{ matrix.symbol }}
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-domains"
+          cd "$work/upstream/library"
+          echo '| Target | Status |' >> "$GITHUB_STEP_SUMMARY"
+          echo '| --- | --- |' >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          while IFS='|' read -r id symbol; do
+            echo "::group::Check.$id"
+            status=PASS
+            if timeout 1200 lake build "Check.$id" > "$work/$id-build.log" 2>&1; then
+              tail -n 30 "$work/$id-build.log"
+              if timeout 300 lake env lean "Check/$id.lean" > "$work/$id-axioms.log" 2>&1; then
+                cat "$work/$id-axioms.log"
+                if ! python3 "$work/integration/domain_audit.py" "$work/upstream/pinnacles/axioms.csv" "$symbol" "$work/$id-axioms.log"; then status=AXIOM_AUDIT_FAIL; fi
+              else
+                code=$?
+                tail -n 60 "$work/$id-axioms.log"
+                status="RECHECK_EXIT_$code"
+              fi
+            else
+              code=$?
+              tail -n 60 "$work/$id-build.log"
+              status="BUILD_EXIT_$code"
+            fi
+            if [ "$status" != PASS ]; then failed=1; fi
+            echo "QT_RESULT $id $status"
+            echo "| $id | $status |" >> "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+          done <<< "$TARGET_ID|$TARGET_SYMBOL"
+          df -h "$RUNNER_TEMP"
+          exit "$failed"

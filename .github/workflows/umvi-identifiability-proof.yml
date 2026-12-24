@@ -1,0 +1,63 @@
+name: UMVI identifiability proof pilot
+on:
+  push:
+    branches:
+      - integration/quantum-topology-20261223
+    paths:
+      - .github/workflows/umvi-identifiability-proof.yml
+      - integrations/quantum-topology/UMVI_Diagnostics.lean
+  workflow_dispatch:
+permissions: {}
+jobs:
+  pilot:
+    if: github.repository == 'hjg7rrw/math' && github.ref == 'refs/heads/integration/quantum-topology-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch only candidate integration files
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-domains"
+          mkdir -p "$work/integration"
+          for file in upstream.lock.json integrate.py test_integration.py domain_audit.py test_domain_audit.py; do
+            curl --proto '=https' --tlsv1.2 -fsSL "https://raw.githubusercontent.com/hjg7rrw/math/$GITHUB_SHA/integrations/quantum-topology/$file" -o "$work/integration/$file"
+          done
+          cd "$work/integration"
+          python3 -m unittest discover -p 'test_*.py' -v
+      - name: Checkout pinned source and install toolchain
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-domains"
+          python3 "$work/integration/integrate.py" checkout "$work/upstream"
+          mkdir -p "$work/elan"
+          curl --proto '=https' --tlsv1.2 -fsSL https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$work/elan/elan.tar.gz"
+          tar -xzf "$work/elan/elan.tar.gz" -C "$work/elan"
+          "$work/elan/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          toolchain=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["lean_toolchain"])' "$work/integration/upstream.lock.json")
+          elan toolchain install "$toolchain"
+          cd "$work/upstream/library"
+          lean --version
+          lake --version
+          lake exe cache get
+      - name: Compile the scoped algebraic proof and inspect axioms
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-domains"
+          curl --proto '=https' --tlsv1.2 -fsSL "https://raw.githubusercontent.com/hjg7rrw/math/$GITHUB_SHA/integrations/quantum-topology/UMVI_Diagnostics.lean" -o "$work/UMVI_Diagnostics.lean"
+          cd "$work/upstream/library"
+          lake env lean "$work/UMVI_Diagnostics.lean" 2>&1 | tee "$work/umvi.log"
+          for theorem in axis_trace_zero axis_common_shift axial_positive_nonunique product_calibration_ambiguity two_channel_unique; do grep -F "UMVI.$theorem" "$work/umvi.log"; done
+          if grep -E 'sorryAx|declaration uses .sorry.' "$work/umvi.log"; then exit 1; fi
+          printf 'import Mathlib\nexample : 0 ≤ (-1 : ℝ) := by norm_num\n' > "$work/Invalid.lean"
+          if lake env lean "$work/Invalid.lean" > "$work/invalid.log" 2>&1; then
+            echo 'FAIL: false inequality accepted'
+            exit 1
+          fi
+          cat "$work/invalid.log"
+          grep -E 'unsolved goals|False' "$work/invalid.log"
+          echo 'PASS: compiler rejected explicitly false inequality'
