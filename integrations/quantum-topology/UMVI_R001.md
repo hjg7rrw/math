@@ -10,3 +10,8 @@ Observed CI replay: run 51477064638 R0001 PASS; run 51477951554 R0701, R1300, R1
 Each proposal records: stable claim ID, source collection and exact result ID, proposition and hypotheses, source definition alignment, physical model and units (where applicable), actual checked Lean declaration, source and toolchain pins, compiler exit and axiom report, negative control, independent review, applicability disposition, rollback version. Use the catalogue for candidate discovery, never as a proxy for proof. A missing source, empirical calibration or physical model cannot be supplied by a formal theorem. Do not publish private downstream records into this repository.
 
 Next: inspect the candidate source and its definitions; replay the selected proof; compare to independently obtained literature; explicitly document the modeling assumptions and physical validation requirements. No automatic merge or release.
+
+## Successor work (R002)
+- [Primary-source R0971 scope audit](UMVI_R002_R0971_scope.md): preliminary alignment only; G3 and G4 open for R0971.
+- [Generic weighted-square inequality proof and omitted-premise counterexample](UMVI_WeightedSquare.lean), compiler [pilot run 51486015802](https://github.com/hjg7rrw/math/actions/runs/51486015802), launched; result pending.
+- [Four-target timeout recovery run 51485527332](https://github.com/hjg7rrw/math/actions/runs/51485527332), launched; results pending.
