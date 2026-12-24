@@ -1,13 +1,12 @@
 # Quantum topology — external formal verification integration
 
 **Run ID:** QT-INT-20261223-001 | **Date:** 2026-12-23 | **Owner:** Andrew Rosa  
-**Status:** integration logic verified offline; upstream Lean build not qualified.
+**Status:** G0–G3 passed for the R0001 root smoke proof in a real GitHub-hosted replay; additional domains and source-level qualification remain open. See [REPLAY_RECORD_002.md](REPLAY_RECORD_002.md) for the successor record.
 
 This directory adds an independent, opt-in verification workspace to the mathematics
 repository. It does not alter the existing Lean project or its toolchain and does not
 vendor the 356,343 upstream Lean files. The source dependency is fetched into a
-separate checkout only when an operator requests it. No automatic build, install,
-workflow or execution is introduced into the parent repository.
+separate checkout only when an operator requests it. No automatic build or install is introduced into main. Two bounded opt-in qualification workflows are restricted to the isolated integration branch.
 
 ## Source and provenance
 
@@ -49,7 +48,7 @@ branch is permitted. The verifier checks origin, commit, tracked/nonignored stat
 toolchain, Mathlib manifest, smoke target and required metadata. It does not certify
 ignored files, installed tooling, source safety or the transitive proof graph.
 
-### Optional real Lean smoke replay (not run in the authoring environment)
+### Optional real Lean smoke replay (completed on the isolated hosted runner; rerun locally as needed)
 
 Inside the isolated build environment only, execute the following after successful
 preflight. The upstream README documents the cache and individual check target.
@@ -94,4 +93,4 @@ experimental evidence of a physical mechanism.
 Update the lock only on another isolated integration branch, repeat G0–G5 as relevant,
 record upstream changes and retain the old lock/records. Rollback consists of closing
 the unmerged PR or reverting only the integration additions after a deliberate merge;
-the standalone checkout can be discarded independently. See [VERIFICATION.md](VERIFICATION.md).
+the standalone checkout can be discarded independently. See [VERIFICATION.md](VERIFICATION.md) for the initial historical record and [REPLAY_RECORD_002.md](REPLAY_RECORD_002.md) for the successor qualification.
