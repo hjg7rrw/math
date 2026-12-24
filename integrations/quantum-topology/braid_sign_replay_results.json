@@ -1,0 +1,27 @@
+{
+  "baseline": {
+    "status": "PASS",
+    "checks": {
+      "inverse": 10759,
+      "nonzero_exponent_not_identity": 10759,
+      "B2_exact_integer_oracle": 63,
+      "syntactic_sigma_positive": 3158,
+      "syntactic_sigma_negative": 3158,
+      "B3_matrix_nonidentity_not_trivial": 1365,
+      "contextual_braid_relation": 1500,
+      "contextual_cancellation": 1500,
+      "word_inverse_identity": 1500,
+      "contextual_commutation": 1180
+    },
+    "total_checks": 34942,
+    "first_failures": [],
+    "seeds": [
+      42,
+      43,
+      44
+    ]
+  },
+  "mutation_reversed_sign_detected": true,
+  "mutation_zero_sign_detected": true,
+  "scope": "finite independent implementation; no universal proof"
+}
