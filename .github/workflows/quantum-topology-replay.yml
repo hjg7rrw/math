@@ -1,0 +1,90 @@
+name: Quantum topology qualification replay
+on:
+  push:
+    branches:
+      - integration/quantum-topology-20261223
+    paths:
+      - .github/workflows/quantum-topology-replay.yml
+      - integrations/quantum-topology/upstream.lock.json
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: quantum-topology-qualification
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: github.repository == 'hjg7rrw/math' && github.ref == 'refs/heads/integration/quantum-topology-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch only integration files and test
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-replay"
+          mkdir -p "$work/integration"
+          for file in upstream.lock.json integrate.py test_integration.py; do
+            curl --proto '=https' --tlsv1.2 -fsSL "https://raw.githubusercontent.com/hjg7rrw/math/$GITHUB_SHA/integrations/quantum-topology/$file" -o "$work/integration/$file"
+          done
+          cd "$work/integration"
+          python3 --version
+          git --version
+          df -h "$RUNNER_TEMP"
+          python3 -m unittest -v test_integration.py
+      - name: Real detached upstream checkout and preflight
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-replay"
+          python3 "$work/integration/integrate.py" checkout "$work/upstream"
+          python3 "$work/integration/integrate.py" verify "$work/upstream"
+          df -h "$RUNNER_TEMP"
+      - name: Install fixed elan release and locked Lean toolchain
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-replay"
+          mkdir -p "$work/elan"
+          curl --proto '=https' --tlsv1.2 -fsSL https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$work/elan/elan.tar.gz"
+          tar -xzf "$work/elan/elan.tar.gz" -C "$work/elan"
+          "$work/elan/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          toolchain=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["lean_toolchain"])' "$work/integration/upstream.lock.json")
+          elan toolchain install "$toolchain"
+          elan --version
+          cd "$work/upstream/library"
+          lean --version
+          lake --version
+      - name: Fetch Mathlib cache
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/qt-replay/upstream/library"
+          lake exe cache get
+      - name: Compile and audit pinned smoke proof
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-replay"
+          cd "$work/upstream/library"
+          lake build Check.R0001
+          lake env lean Check/R0001.lean 2>&1 | tee "$work/axioms.log"
+          python3 "$work/integration/integrate.py" audit-log "$work/axioms.log"
+      - name: Negative compiler control
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-replay"
+          cd "$work/upstream/library"
+          printf 'import Check.R0001\nexample : False := True.intro\n' > "$work/Invalid.lean"
+          if lake env lean "$work/Invalid.lean" > "$work/invalid.log" 2>&1; then
+            cat "$work/invalid.log"
+            echo 'FAIL: compiler accepted deliberately false proof'
+            exit 1
+          fi
+          cat "$work/invalid.log"
+          grep -E 'type mismatch|Type mismatch' "$work/invalid.log"
+          echo 'PASS: compiler rejected a type-invalid proof'
+      - name: Record remaining gates
+        if: always()
+        run: |
+          echo 'One proof smoke replay cannot establish source semantics or physical validity.'
+          df -h "$RUNNER_TEMP"
