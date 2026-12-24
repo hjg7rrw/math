@@ -1,0 +1,86 @@
+name: Quantum topology domain qualification replay
+on:
+  push:
+    branches:
+      - integration/quantum-topology-20261223
+    paths:
+      - .github/workflows/quantum-topology-domain-replay.yml
+  workflow_dispatch:
+permissions: {}
+jobs:
+  sample:
+    if: github.repository == 'hjg7rrw/math' && github.ref == 'refs/heads/integration/quantum-topology-20261223'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Fetch only candidate integration files
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-domains"
+          mkdir -p "$work/integration"
+          for file in upstream.lock.json integrate.py test_integration.py domain_audit.py test_domain_audit.py; do
+            curl --proto '=https' --tlsv1.2 -fsSL "https://raw.githubusercontent.com/hjg7rrw/math/$GITHUB_SHA/integrations/quantum-topology/$file" -o "$work/integration/$file"
+          done
+          cd "$work/integration"
+          python3 -m unittest discover -p 'test_*.py' -v
+      - name: Checkout pinned source and install toolchain
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-domains"
+          python3 "$work/integration/integrate.py" checkout "$work/upstream"
+          mkdir -p "$work/elan"
+          curl --proto '=https' --tlsv1.2 -fsSL https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$work/elan/elan.tar.gz"
+          tar -xzf "$work/elan/elan.tar.gz" -C "$work/elan"
+          "$work/elan/elan-init" -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.elan/bin:$PATH"
+          toolchain=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["lean_toolchain"])' "$work/integration/upstream.lock.json")
+          elan toolchain install "$toolchain"
+          cd "$work/upstream/library"
+          lean --version
+          lake --version
+          lake exe cache get
+      - name: Seven independent bounded domain checks
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/qt-domains"
+          cd "$work/upstream/library"
+          echo '| Target | Status |' >> "$GITHUB_STEP_SUMMARY"
+          echo '| --- | --- |' >> "$GITHUB_STEP_SUMMARY"
+          failed=0
+          while IFS='|' read -r id symbol; do
+            echo "::group::Check.$id"
+            status=PASS
+            if timeout 300 lake build "Check.$id" > "$work/$id-build.log" 2>&1; then
+              tail -n 30 "$work/$id-build.log"
+              if timeout 120 lake env lean "Check/$id.lean" > "$work/$id-axioms.log" 2>&1; then
+                cat "$work/$id-axioms.log"
+                if ! python3 "$work/integration/domain_audit.py" "$work/upstream/pinnacles/axioms.csv" "$symbol" "$work/$id-axioms.log"; then status=AXIOM_AUDIT_FAIL; fi
+              else
+                code=$?
+                tail -n 60 "$work/$id-axioms.log"
+                status="RECHECK_EXIT_$code"
+              fi
+            else
+              code=$?
+              tail -n 60 "$work/$id-build.log"
+              status="BUILD_EXIT_$code"
+            fi
+            if [ "$status" != PASS ]; then failed=1; fi
+            echo "QT_RESULT $id $status"
+            echo "| $id | $status |" >> "$GITHUB_STEP_SUMMARY"
+            echo "::endgroup::"
+          done <<'TARGETS'
+          R0100|FoxMilnor.fox_milnor_proved
+          R0353|Alexander.conwayNormalized_eq_det_seifertMatrix_proved
+          R0701|TensorCat.isBraidedEquivalent_drinfeldCenter_of_isTensorEquivalent_dual_proved
+          R1000|Surface.curveGraph_isSlimHyperbolic_proved
+          R1300|Quantum.Lattice.IsQuasiLocalAlgebra.exists_index_of_isSplit_proved
+          R1601|BVTheory.LInfinityTheory.observables_isP0FactorizationAlgebra_proved
+          R1800|DerivedGeometry.qcoh_classifyingStack_equiv_representations_proved
+          TARGETS
+          df -h "$RUNNER_TEMP"
+          exit "$failed"
