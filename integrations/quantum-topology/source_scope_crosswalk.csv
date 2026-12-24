@@ -1,0 +1,9 @@
+result_id,source_class,source_locator,scope_alignment,unresolved_semantic_gate
+R0001,primary published paper,https://doi.org/10.1006/aima.1998.1761,Order-based braid word problem supported; alternate formal algorithm explicitly acknowledged,Exact definition and proof-dependency audit; cost claim not established
+R0100,primary mathematical result plus modern specialist survey,https://nyjm.albany.edu/m/2025/6p.pdf,Topological slicing obstruction in integral homology ball setting,Check local flatness and homology hypotheses and polynomial normalization
+R0353,university mathematical notes,https://user.math.uzh.ch/vorlesungen/mat723/fs19/web/1.Lecture%20notes/11.Seifert%20matrix.pdf,Classical determinant formula supports core relation,Check t-to-t-squared substitution and normalized convention
+R0701,primary mathematical paper,https://doi.org/10.1016/S0022-4049(00)00040-2,Center equivalence for bimodule construction supports core,Check fusion and opposite dual convention; compare exact hypotheses
+R1000,primary research preprint,https://arxiv.org/abs/math/9804098,Curve complex hyperbolicity supported,Check puncture/genus exclusions and metric graph realization
+R1300,primary research preprint,https://arxiv.org/abs/1908.08621,Split pure states with finite group on-site symmetry and index framework,Check region algebra GNS split hypotheses and cohomology representation details
+R1601,primary scholarly monograph,https://doi.org/10.1017/9781316678664,Classical BV observables and factorization algebras supported by source scope,Review exact completed Weiss descent and quasi-isomorphism assumptions plus proof departures
+R1800,primary research manuscript,https://people.math.harvard.edu/~lurie/papers/DAG-VIII.pdf,Classical classifying stack QCoh-representation equivalence explicitly discussed,Check stronger derived equivalence and t-exactness compactness and dualisability assertions
