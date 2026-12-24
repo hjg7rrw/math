@@ -15,3 +15,8 @@ Next: inspect the candidate source and its definitions; replay the selected proo
 - [Primary-source R0971 scope audit](UMVI_R002_R0971_scope.md): preliminary alignment only; G3 and G4 open for R0971.
 - [Generic weighted-square inequality proof and omitted-premise counterexample](UMVI_WeightedSquare.lean), compiler [pilot run 51486015802](https://github.com/hjg7rrw/math/actions/runs/51486015802), launched; result pending.
 - [Four-target timeout recovery run 51485527332](https://github.com/hjg7rrw/math/actions/runs/51485527332), launched; results pending.
+
+## R003 successor — reusable identifiability diagnostics
+The weighted-square pilot completed successfully, including an explicit false-inequality rejection: [CI run](https://github.com/hjg7rrw/math/actions/runs/51486015802). R0100 (Fox–Milnor) subsequently recovered successfully under the isolated longer timeout: [recovery run](https://github.com/hjg7rrw/math/actions/runs/51485527332). Other recovery targets remain pending at this snapshot.
+
+[UMVI_Diagnostics.lean](UMVI_Diagnostics.lean) introduces scoped candidate identities for axial trace closure, a common-shift nullspace, positive nonuniqueness, product calibration ambiguity, and uniqueness of a two-channel linear system with nonzero determinant. The [isolated CI workflow](../../.github/workflows/umvi-identifiability-proof.yml) checks compilation, reported axioms and a false-inequality negative control. These are mathematical candidates until CI completes; no empirical inference or full-connection qualification is implied. Private application-specific data are not included.
