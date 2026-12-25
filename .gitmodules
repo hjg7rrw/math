@@ -1,0 +1,4 @@
+[submodule "anthropic/formal-math"]
+	path = anthropic/formal-math
+	url = https://github.com/hjg7rrw/formal-math.git
+	branch = main

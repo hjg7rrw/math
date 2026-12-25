@@ -51,3 +51,18 @@ Exceptions to this fixed procedure include work on a zero-free region for the Ri
 We will preserve the public release history of this collection. Corrections and revisions will be recorded as new versions, with previously released versions remaining accessible. 
 
 To cite the individual manuscript, use the BibTeX block in its directory. 
+
+
+## Companion mathematics collection — Anthropic
+
+Andrew Rosa's repository collection also includes [Anthropic Formal Math](https://github.com/hjg7rrw/formal-math), a complete GitHub fork of [anthropics/formal-math](https://github.com/anthropics/formal-math), retained as a separately versioned Git submodule at `anthropic/formal-math`.
+
+The existing OpenAI manuscripts, Lean library, license and attribution remain unchanged. The companion collection retains its Apache-2.0 license, notices, authorship and project-specific Lean/Mathlib toolchains. Its research claims require their own validation; repository inclusion is not an independent proof audit.
+
+To retrieve the pinned companion source after cloning this repository:
+
+```sh
+git submodule update --init --recursive
+```
+
+To review newer Anthropic releases, use Sync fork in the companion repository and deliberately update the submodule pin after review. The two collections have independent build environments.
